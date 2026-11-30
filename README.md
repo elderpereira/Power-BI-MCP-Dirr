@@ -10,7 +10,7 @@ Automatize Power BI Desktop via **Model Context Protocol (MCP)**: crie medidas D
 ![MCP](https://img.shields.io/badge/MCP-powerbi--modeling--mcp-0B4FA3?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D6?style=flat-square&logo=windows&logoColor=white)
-![Skills](https://img.shields.io/badge/skills-32-16A34A?style=flat-square)
+![Skills](https://img.shields.io/badge/skills-22%20(2%20bundles)-16A34A?style=flat-square)
 
 </p>
 
@@ -43,18 +43,39 @@ Instale e configure o pacote Power BI Dirr no meu ambiente seguindo estes passos
 
 ---
 
+## Dois Modos de Uso: Normal (`pbi-dirr`) vs. Informação Segura (`pbi-dirr-safe`)
+
+Escolha o modo conforme a sensibilidade dos dados do seu Power BI:
+
+| Modo | Skill instalada | O que a IA pode fazer | O que é bloqueado |
+|---|---|---|---|
+| **Normal (`standard`)** | **`pbi-dirr`** | Tudo: inspecionar modelo, criar/otimizar medidas DAX, executar queries (`bench`), gerar previews (`render`), prototipar e editar visuais PBIR | Nada |
+| **Informação Segura (`safe` / LGPD)** | **`pbi-dirr-safe`** | Ler **apenas metadados** (tabelas, colunas, relacionamentos, nomes/fórmulas de medidas), validar sintaxe DAX, gravar medidas e prototipar com dados mocados | **Leitura de dados reais (linhas)**: `bench`, `render`, `dax_query_operations Execute` e `trace_operations` bloqueados na CLI e no proxy MCP (`pbi_mcp_proxy.py`) |
+
+> Detalhes técnicos e auditoria de segurança: [`docs/MODO-SEGURO.md`](docs/MODO-SEGURO.md)
+
+Alternar modo a qualquer momento:
+```powershell
+python skills/pbi-mcp/scripts/pbi_cli.py mode safe      # ativa Modo Informação Segura
+python skills/pbi-mcp/scripts/pbi_cli.py mode standard  # volta ao modo normal
+```
+
+---
+
 ## Demonstração (30s)
 
 ```bash
-# 1. Desktop aberto com .pbix → valida DAX sem gravar (via MCP)
-python skills/pbi-mcp/scripts/pbi_apply_exe.py "Dashboard HTML" medida.dax validate 64857
+# 1. Checa Python, Node, MCP e porta do Power BI aberto
+python skills/pbi-mcp/scripts/pbi_cli.py doctor
 
-# 2. Grava no modelo
-python skills/pbi-mcp/scripts/pbi_apply_exe.py "Dashboard HTML" medida.dax update 64857
+# 2. Resumo do modelo gastando ~98% menos tokens
+python skills/pbi-mcp/scripts/pbi_cli.py inspect
 
-# 3. Preview no navegador
-python skills/pbi-mcp/scripts/pbi_apply_exe.py "Dashboard HTML" medida.dax render 64857
-# → preview.html (arraste a medida para o visual htmlContent no Desktop)
+# 3. Valida e grava medida em 1 única sessão MCP
+python skills/pbi-mcp/scripts/pbi_cli.py apply "Dashboard HTML" medida.dax --table "#Medidas"
+
+# 4. Preview no navegador (modo normal)
+python skills/pbi-mcp/scripts/pbi_cli.py render medida.dax --out preview.html
 ```
 
 Via agente com MCP direto:
@@ -62,20 +83,20 @@ Via agente com MCP direto:
 connection_operations ListLocalInstances → Connect localhost:64857 → dax_query_operations Validate → measure_operations Update
 ```
 
-## Catálogo de skills (32)
+## Catálogo de skills (22 no repo → empacotadas em `pbi-dirr` e `pbi-dirr-safe`)
 
 ### Núcleo — MCP First
 | Skill | O que faz | Quando usar |
 |-------|-----------|-------------|
-| **pbi-mcp** | Tooling portátil: `pbi_apply_exe.py` + `mcp-server.exe` | Criar/editar medidas, validate/render/update |
-| **powerbi-modeling** | Workflow oficial Microsoft + `references/` (star schema, RLS, performance) | Modelagem guiada por MCP |
-| **mcp-python-generator** | Gera MCPs Python com `mcp[cli]` | Criar seu próprio MCP a partir dos scripts |
+| **pbi-mcp** | CLI econômica (`pbi_cli.py`) + proxy seguro (`pbi_mcp_proxy.py`) + `.exe` | Conectar, `doctor`, `inspect`, `get`, `apply`, `batch`, `bench`, `render` |
+| **powerbi-modeling** | Workflow oficial MS + SQL-first + Star Schema / RLS | Modelagem e relacionamentos (`1:*`, evitar `*:*`) |
+| **dax** | Otimização DAX + `references/dax-patterns.md` | Tuning de performance e correção de anti-patterns |
+| **dashboard-prototype** | Protótipo HTML mocado + storytelling 3-30-300 + servidor local | Planejar layout e especificações antes de ir para o PBI |
+| **html-content** / **svg-visuals** | Visuais HTML/SVG performáticos (`ADDCOLUMNS`/`SUMMARIZE` + `CONCATENATEX`) | Cards KPI, sparklines, bullet charts e tabelas ricas |
+| **pbir-cli** / **power-query** | Edição de visuais nativos em `.pbip` + partições M (SQL-first) | Criar/editar páginas/visuais nativos e consultas M |
 
-### Modelagem semântica
-`connect-pbid` (TOM/ADOMD fallback) · `semantic-model` (orquestrador te→TOM→TMDL) · `tmdl` · `pbip` · `dax` · `bpa-rules` · `te-cli` / `te2-cli` / `te-docs` · `c-sharp-scripting` · `power-query` · `standardize-naming-conventions` · `pbi-dax-optimization` · `pbi-model-design-review` · `pbi-performance-troubleshooting`
-
-### Reports & Visuals (PBIR)
-`pbir-cli` · `pbir-format` · `create-pbi-report` · `review-report` · `pbi-report-design` · `modifying-theme-json` · **`svg-visuals`** (DAX + ImageUrl, ideal para suas medidas HTML) · `deneb-visuals` · `powerbi-custom-visuals` · `python-visuals` · `r-visuals` · `refresh-semantic-model` · `lineage-analysis` · `paginated-report`
+### Complementares
+`connect-pbid` (TOM/ADOMD fallback) · `semantic-model` · `tmdl` · `pbip` · `bpa-rules` · `te-cli` / `te2-cli` · `c-sharp-scripting` · `standardize-naming-conventions` · `pbir-format` · `create-pbi-report` · `review-report` · `pbi-report-design` · `modifying-theme-json` · `deneb-visuals`
 
 > Curadoria e guias: [`docs/CURADORIA.md`](docs/CURADORIA.md) · [`docs/INDICE-SKILLS.md`](docs/INDICE-SKILLS.md) · [`docs/MODO-SEGURO.md`](docs/MODO-SEGURO.md) · [`docs/benchmarks/`](docs/benchmarks/)
 

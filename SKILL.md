@@ -6,6 +6,7 @@ description: Repositório de skills para Power BI Desktop com preferência por M
 # Power BI Skills — MCP First
 
 > **Regra de ouro:** prefira sempre o **MCP Server** (`powerbi-modeling-mcp`) para qualquer operação no modelo. Só caia para `te` CLI, TOM (`connect-pbid`) ou TMDL quando o MCP não estiver disponível ou não cobrir a operação.
+> **Modo Informação Segura (`safe`):** se `pbi_cli.py doctor` indicar `mode=safe` (ou `PBI_SAFE_MODE=1`), a IA está **proibida** de executar queries que retornem linhas de dados (`bench`, `render`, `dax_query_operations Execute`). Trabalhe apenas com metadados estruturais (`inspect`), expressões DAX (`get`/`apply`/`validate`) e protótipos mocados (`dashboard-prototype`).
 
 ## Hierarquia de ferramentas (obrigatória)
 
@@ -18,43 +19,45 @@ description: Repositório de skills para Power BI Desktop com preferência por M
 
 **Nunca edite `report.json`/`visual.json` manualmente** se `pbir-cli` estiver disponível — use `skills/pbir-cli/`.
 
-## Roteamento por intenção
+## Roteamento por intenção (ver [docs/INDICE-SKILLS.md](docs/INDICE-SKILLS.md))
 
-| Usuário quer... | Skill canônica | Ferramenta |
-|-----------------|----------------|------------|
-| Conectar ao Desktop, validar/gravar medida, render HTML | `skills/pbi-mcp/` | MCP (pbi_apply_exe.py) |
-| Modelagem completa (star schema, relações, RLS, calc groups) | `skills/powerbi-modeling/` + `skills/semantic-model/` | MCP → te → TMDL |
-| DAX performance | `skills/dax/` (preferir) / `skills/pbi-dax-optimization/` | MCP `dax_query_operations` Validate/Execute |
-| BPA / review / naming | `skills/bpa-rules/`, `skills/standardize-naming-conventions/` | `te bpa` |
-| Reports/PBIR, themes, SVGs | `skills/pbir-cli/`, `skills/svg-visuals/`, `skills/deneb-visuals/` | `pbir` CLI |
-| Criar novo MCP Python | `skills/mcp-python-generator/` | `mcp[cli]` |
+| Usuário quer... | Skill principal | Ferramenta |
+|---|---|---|
+| Planejar dashboard / storytelling / protótipo HTML mocado | `skills/dashboard-prototype/` | `prototype_template.html` + `serve_prototype.py` |
+| Diagnosticar ambiente / conectar / inspecionar / gravar medida | `skills/pbi-mcp/` | `pbi_cli.py` (`doctor`, `inspect`, `apply`, `batch`) |
+| Modelagem (star schema, relações, RLS) | `skills/powerbi-modeling/` | MCP → `semantic-model` → `tmdl` |
+| Otimizar DAX lento | `skills/dax/` | `pbi_cli.py bench` + `dax/references/` |
+| Visual HTML Content / SVG inline | `skills/html-content/`, `skills/svg-visuals/` | `pbi_cli.py render` |
+| Power Query (M) | `skills/power-query/` | `partition_operations` (MCP) |
+| BPA / naming / C# macros | `skills/bpa-rules/`, `skills/standardize-naming-conventions/` | `te` CLI (`te-cli` / `c-sharp-scripting`) |
+| Reports/PBIR, themes, Deneb | `skills/pbir-cli/`, `skills/pbi-report-design/`, `skills/deneb-visuals/` | `pbir` CLI |
 
-## Fluxo padrão (agente)
+## Fluxo padrão (agente — econômico em tokens)
 
-```
-1. Descobrir porta: connection_operations ListLocalInstances (via MCP)
-   └─ fallback: netstat -ano | find "<PID msmdsrv>" ou Get-Content msmdsrv.port.txt
-2. Conectar: connection_operations Connect localhost:<PORTA>
-3. Inspecionar: model_operations Get + table_operations List + measure_operations List
-4. Agir: measure_operations Create/Update, dax_query_operations Validate/Execute
-5. Validar: dax_query_operations Validate com EVALUATE ROW("h", <expr>)
-6. (se report) pbir desktop refresh + screenshot para confirmar
-```
+1. **Checar ambiente / descobrir BI aberto** (nunca assuma que o Power BI está fechado sem rodar um dos dois):
+   - Via MCP direto: `connection_operations { operation: "ListLocalInstances" }` → `Connect`
+   - Via CLI portátil: `python skills/pbi-mcp/scripts/pbi_cli.py doctor`
+   > **Nota Windows Sandbox:** se o terminal estiver isolado, `doctor` pode não ver o processo do host. Rode fora da sandbox ou use as ferramentas MCP nativas.
+2. **Inspecionar com poucos tokens:**
+   - `python skills/pbi-mcp/scripts/pbi_cli.py inspect` (resumo de tabelas, relacionamentos e nomes de medidas — ~90% menos tokens que `List` bruto)
+3. **Ler, validar, aplicar ou fazer benchmark:**
+   - Ler DAX limpo: `python skills/pbi-mcp/scripts/pbi_cli.py get "<Medida>"`
+   - Validar + gravar em 1 sessão: `python skills/pbi-mcp/scripts/pbi_cli.py apply "<Medida>" medida.dax --table "#Medidas"`
+   - Lote em 1 sessão: `python skills/pbi-mcp/scripts/pbi_cli.py batch manifest.json`
+   - Benchmark de consulta DAX: `python skills/pbi-mcp/scripts/pbi_cli.py bench query.dax --rows 5`
+   - Preview HTML: `python skills/pbi-mcp/scripts/pbi_cli.py render medida.dax --out preview.html`
 
 ## Comandos de referência (MCP first)
 
 ```bash
-# Validar sem gravar (MCP)
-python skills/pbi-mcp/scripts/pbi_apply_exe.py "Minha Medida" medida.dax validate <PORTA>
+# Diagnóstico do ambiente (Python, Node, .exe, PBI aberto, skills)
+python skills/pbi-mcp/scripts/pbi_cli.py doctor
 
-# Gravar no modelo (MCP)
-python skills/pbi-mcp/scripts/pbi_apply_exe.py "Minha Medida" medida.dax update <PORTA>
+# Resumo compacto do modelo
+python skills/pbi-mcp/scripts/pbi_cli.py inspect
 
-# Preview HTML
-python skills/pbi-mcp/scripts/pbi_apply_exe.py "Minha Medida" medida.dax render <PORTA>
-
-# Restaurar medida
-python skills/pbi-mcp/scripts/pbi_getmeasure.py <PORTA> "Minha Medida"
+# Validar e gravar no modelo em 1 sessão
+python skills/pbi-mcp/scripts/pbi_cli.py apply "Minha Medida" medida.dax --table "#Medidas"
 ```
 
 Via MCP direto (sem scripts Python):

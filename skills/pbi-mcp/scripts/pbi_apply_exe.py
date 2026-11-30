@@ -29,6 +29,14 @@ PATH = sys.argv[2] if len(sys.argv) > 2 else r"medida.dax"
 MODE = sys.argv[3] if len(sys.argv) > 3 else "validate"
 PORT = sys.argv[4] if len(sys.argv) > 4 else "54887"
 
+mode_file = os.path.join(os.path.expanduser("~"), ".pbi_mcp_mode")
+safe_active = os.environ.get("PBI_SAFE_MODE", "").lower() in ("1", "true", "safe") or (
+    os.path.exists(mode_file) and open(mode_file, encoding="utf-8").read().strip().lower() == "safe"
+)
+if safe_active and MODE == "render":
+    print("BLOCKED [safe-mode]: 'render' desabilitado no modo seguro.")
+    sys.exit(2)
+
 expr = open(PATH, encoding="utf-8").read()
 
 async def main():

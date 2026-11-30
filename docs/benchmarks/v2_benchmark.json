@@ -1,0 +1,126 @@
+{
+  "metadata": {
+    "date": "2026-11-28",
+    "model_window": "Boletins AxB",
+    "xmla_port": 63167,
+    "tables_total": 31,
+    "tables_user": 6,
+    "tables_auto_date": 25,
+    "relationships": 30,
+    "measures": 3,
+    "python_version": "3.14.2",
+    "node_version": "v24.18.1",
+    "mcp_server": "powerbi-modeling-mcp 0.4.0"
+  },
+  "scenarios": [
+    {
+      "id": "T0",
+      "name": "Diagnostico de ambiente (doctor)",
+      "before": null,
+      "after": {
+        "method": "pbi_cli.py doctor",
+        "ms": 2610,
+        "chars": 222,
+        "est_tokens": 56,
+        "calls": 1
+      }
+    },
+    {
+      "id": "T1",
+      "name": "Descoberta + Schema do modelo",
+      "before": {
+        "method": "Raw MCP (6 calls: ListLocalInstances, Connect, Model.Get, Table.List, Rel.List, Measure.List)",
+        "ms": 2676,
+        "chars": 14362,
+        "est_tokens": 3590,
+        "calls": 6
+      },
+      "after": {
+        "method": "pbi_cli.py inspect",
+        "ms": 3552,
+        "chars": 281,
+        "est_tokens": 70,
+        "calls": 1
+      },
+      "token_reduction_pct": 98.04
+    },
+    {
+      "id": "T2",
+      "name": "Leitura de expressao DAX de 1 medida",
+      "before": {
+        "method": "Raw MCP Measure.Get",
+        "ms": 20,
+        "chars": 842,
+        "est_tokens": 210,
+        "calls": 1
+      },
+      "after": {
+        "method": "pbi_cli.py get",
+        "ms": 3319,
+        "chars": 46,
+        "est_tokens": 12,
+        "calls": 1
+      },
+      "token_reduction_pct": 94.54
+    },
+    {
+      "id": "T3",
+      "name": "Validar e criar medida",
+      "before": {
+        "method": "Raw MCP Validate + Create (porta manual)",
+        "ms": 957,
+        "chars": 253,
+        "est_tokens": 63,
+        "calls": 2
+      },
+      "after": {
+        "method": "pbi_cli.py apply (auto-porta + auto-tabela)",
+        "ms": 3848,
+        "chars": 46,
+        "est_tokens": 12,
+        "calls": 1
+      },
+      "token_reduction_pct": 81.82
+    },
+    {
+      "id": "T4",
+      "name": "Validacao/aplicacao em lote (3 medidas)",
+      "before": {
+        "method": "3x pbi_apply_exe.py (3 processos separados)",
+        "ms": 14206,
+        "chars": 24272,
+        "est_tokens": 6068,
+        "calls": 3
+      },
+      "after": {
+        "method": "pbi_cli.py batch (1 sessao MCP)",
+        "ms": 3443,
+        "chars": 75,
+        "est_tokens": 19,
+        "calls": 1
+      },
+      "token_reduction_pct": 99.69,
+      "speedup_x": 4.13
+    },
+    {
+      "id": "T5",
+      "name": "Benchmark de consulta DAX",
+      "before": {
+        "method": "Raw MCP DaxQuery.Execute",
+        "ms": 76,
+        "chars": 1160,
+        "est_tokens": 290,
+        "calls": 1
+      },
+      "after": {
+        "method": "pbi_cli.py bench (inclui latencia da query: 59 ms)",
+        "ms": 3238,
+        "query_ms": 59,
+        "chars": 650,
+        "est_tokens": 162,
+        "calls": 1
+      },
+      "token_reduction_pct": 43.97
+    }
+  ]
+}

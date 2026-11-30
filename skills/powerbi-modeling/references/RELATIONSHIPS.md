@@ -16,6 +16,22 @@
 | Single | Filters flow from "one" to "many" | Default, best performance |
 | Both | Filters flow in both directions | Only when necessary |
 
+### 3. Evitar Muitos-para-Muitos (`*:*`) e Tratar Chaves Problemáticas
+
+Relacionamentos `*:*` (Many-to-Many) aumentam o consumo de memória, degradam o motor VertiPaq e podem onerar severamente o **refresh e o consumo de capacidade no ambiente online (Power BI Service)**.
+
+**Fluxo de decisão quando uma chave não casa ou tem duplicados:**
+1. **Corrigir na origem (SQL/View):** deduplicar a dimensão (`ROW_NUMBER()` / `GROUP BY`) ou criar uma tabela ponte explícita no SQL antes de importar.
+2. **Normalizar no modelo (quando o dado pode não chegar / risco de quebra):** em vez de forçar um relacionamento `*:*`, identifique os registros órfãos ou traga a informação diretamente para a fato com uma **coluna calculada usando `LOOKUPVALUE`** (com fallback seguro, ex: `"Não informado"`):
+   ```dax
+   Categoria_Normalizada =
+   COALESCE(
+       LOOKUPVALUE(DimCategoria[Nome], DimCategoria[Codigo], Fato[Codigo]),
+       "Não informado"
+   )
+   ```
+   > Use `LOOKUPVALUE` com parcimônia apenas quando não for possível resolver no SQL e houver risco real de perda de integridade no relacionamento.
+
 ## Best Practices
 
 ### 1. Prefer One-to-Many Relationships

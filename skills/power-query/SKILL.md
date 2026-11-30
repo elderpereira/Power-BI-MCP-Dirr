@@ -7,6 +7,8 @@ description: Author, validate, and test Power Query M expressions in semantic mo
 
 Author, validate, and test Power Query M expressions in semantic model import partitions. Covers writing correct M code, preserving query folding, validating expressions, and testing them by executing against real data sources.
 
+> **Regra de Ouro (SQL First / Push-down):** Se os dados vêm de um banco **SQL (SQL Server, PostgreSQL, Oracle, DW)**, **trate tudo o que puder no SQL** (views, CTEs, `WHERE`, `JOIN`, `CASE`, deduplicação e tipagem). Evite criar múltiplas etapas de transformação no Power Query M que quebram *Query Folding*, consomem CPU/RAM desnecessária e oneram as atualizações agendadas no ambiente online. No M, mantenha apenas conexão, navegação e o mínimo indispensável.
+
 ## Partition Expressions
 
 Each import table in a semantic model has a partition with an M expression defining what data gets loaded during refresh. The expression typically connects to a data source, navigates to a table/view, and applies transformations.

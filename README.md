@@ -27,6 +27,22 @@ Trabalhar com Power BI Desktop hoje exige alternar entre DAX, cliques no Desktop
 
 Resultado: um agente (Hermes, OpenCode, Claude) ou você no terminal executa o mesmo comando e obtém o mesmo efeito no `.pbix`/`.pbip` aberto.
 
+## Comece em 1 minuto (copie e cole no seu agente)
+
+Cole este prompt no **Antigravity, OpenCode, Codex ou Claude Code** para ele clonar, instalar as skills (`pbi-dirr` e `pbi-dirr-safe`), registrar o MCP e validar seu ambiente:
+
+```text
+Instale e configure o pacote Power BI Dirr no meu ambiente seguindo estes passos:
+1. Clone o repositório https://github.com/elderpereira/Power-BI-MCP-Dirr.git (se ainda não existir localmente).
+2. Instale as dependências Python: pip install mcp (e opcionalmente pip install pbir-cli para editar visuais nativos em .pbip).
+3. Rode: python install.py --register-mcp
+   (Se eu pedir apenas o modo seguro/LGPD sem leitura de dados reais, use: python install.py --profile safe --register-mcp).
+4. Rode: python skills/pbi-mcp/scripts/pbi_cli.py doctor
+5. Me mostre o resultado do doctor confirmando quais agentes, dependências e instâncias do Power BI foram detectadas.
+```
+
+---
+
 ## Demonstração (30s)
 
 ```bash
@@ -61,7 +77,7 @@ connection_operations ListLocalInstances → Connect localhost:64857 → dax_que
 ### Reports & Visuals (PBIR)
 `pbir-cli` · `pbir-format` · `create-pbi-report` · `review-report` · `pbi-report-design` · `modifying-theme-json` · **`svg-visuals`** (DAX + ImageUrl, ideal para suas medidas HTML) · `deneb-visuals` · `powerbi-custom-visuals` · `python-visuals` · `r-visuals` · `refresh-semantic-model` · `lineage-analysis` · `paginated-report`
 
-> Curadoria, origens e skills ignoradas: [`docs/CURADORIA.md`](docs/CURADORIA.md)
+> Curadoria e guias: [`docs/CURADORIA.md`](docs/CURADORIA.md) · [`docs/INDICE-SKILLS.md`](docs/INDICE-SKILLS.md) · [`docs/MODO-SEGURO.md`](docs/MODO-SEGURO.md) · [`docs/benchmarks/`](docs/benchmarks/)
 
 ## Arquitetura
 
@@ -94,32 +110,46 @@ skills/powerbi-modeling/SKILL.md         ──→  workflow/roteamento
 - Python 3.11+ (`pip install mcp`), Node.js opcional (fallback `npx`)
 - `mcp-server/powerbi-modeling-mcp.exe` já incluso (~38MB) — ou `npx @microsoft/powerbi-modeling-mcp`
 
-### Instalação
+### Instalação Global (Antigravity, OpenCode, Codex e Claude)
 
-```bash
-git clone <este-repo>
-cd "Power BI MCP Dirr"
-pip install mcp
-# opcional: winget install Microsoft.NuGet  (só para fallback TOM)
+O instalador empacota tudo em **apenas 2 skills principais** por agente (com modelagem, DAX, interface HTML/SVG, protótipo e PBIR embutidos dentro de `references/`):
+- **`pbi-dirr`** — Suite completa (modo `standard`)
+- **`pbi-dirr-safe`** — Modo Informação Segura / LGPD (bloqueia leitura de linhas reais via CLI + proxy MCP)
+
+```powershell
+# Simular instalação nos 4 agentes (pbi-dirr + pbi-dirr-safe + MCP)
+python install.py --dry-run --register-mcp
+
+# Instalar pbi-dirr + pbi-dirr-safe + MCP nos 4 agentes
+python install.py --register-mcp
+
+# Instalar apenas o Modo Informação Segura (pbi-dirr-safe + proxy MCP)
+python install.py --profile safe --register-mcp
+
+# Escolher agentes específicos
+python install.py --targets antigravity,opencode --register-mcp
 ```
 
-### Uso com agente
+Caminhos globais suportados:
+- **Antigravity**: `~/.gemini/config/skills/` (`mcp_config.json`)
+- **OpenCode**: `~/.config/opencode/skills/` (`opencode.json`)
+- **Codex**: `~/.codex/skills/` (`config.toml`)
+- **Claude Code**: `~/.claude/skills/` (`~/.claude.json`)
 
-O `SKILL.md` na raiz já instrui o agente a preferir MCP. Basta pedir:
-
-> "Conecte ao Power BI Desktop e crie a medida Dashboard HTML a partir de `medida.dax`"
-
-O agente seguirá a hierarquia `MCP → te → TOM → TMDL` automaticamente.
-
-### Uso manual
+### Uso rápido (`pbi_cli.py`)
 
 ```bash
-# descobrir porta (via MCP)
-python -c "import asyncio; ... ListLocalInstances ..."  # ver SKILL.md
-# ou: netstat -ano | find "<PID msmdsrv>"
+# Verificar Python, Node, MCP exe e instâncias Power BI abertas
+python skills/pbi-mcp/scripts/pbi_cli.py doctor
 
-python skills/pbi-mcp/scripts/pbi_apply_exe.py "Minha Medida" medida.dax validate 54321
-python skills/pbi-mcp/scripts/pbi_apply_exe.py "Minha Medida" medida.dax update 54321
+# Inspecionar modelo gastando ~90% menos tokens
+python skills/pbi-mcp/scripts/pbi_cli.py inspect
+
+# Validar e aplicar medida em 1 única sessão MCP
+python skills/pbi-mcp/scripts/pbi_cli.py apply "Minha Medida" medida.dax --table "#Medidas"
+
+# Benchmark de consulta DAX
+python skills/pbi-mcp/scripts/pbi_cli.py bench "EVALUATE TOPN(10, 'Calendario')"
 ```
 
 Hermes:

@@ -1,164 +1,76 @@
-# Power BI MCP Skill — Portátil
+---
+name: pbi-mcp
+description: CLI portátil e econômica em tokens para conectar e editar Power BI Desktop via powerbi-modeling-mcp (discover, doctor, inspect, get, validate, apply, batch, bench, render). Use sempre que precisar conectar ao Power BI Desktop aberto, inspecionar modelo com poucos tokens, validar/criar/atualizar medidas DAX ou fazer benchmark de consultas.
+---
 
-Skill para criar/editar relatórios Power BI via MCP (Model Context Protocol).
-Tudo em uma pasta: scripts, templates e executável MCP.
+# Power BI MCP (`pbi-mcp`)
 
-## Estrutura da pasta
+CLI portátil (`scripts/pbi_cli.py`) + servidor MCP oficial (`mcp-server/powerbi-modeling-mcp.exe`) desenhada para **gastar o mínimo possível de tokens** e **evitar falhas de conexão**.
 
-```
-skill/
-├── SKILL.md                          # Este arquivo
-├── README.md                         # Guia rápido
-├── scripts/
-│   ├── pbi_apply_exe.py              # Cliente MCP (usa .exe local)
-│   ├── pbi_apply.py                  # Cliente MCP (usa npx — alternativa)
-│   ├── pbi_getmeasure.py             # Restaura medida do modelo
-│   ├── medida_html_template.dax      # Template HTML genérico
-│   ├── visao_geral_template.dax      # Template de cards KPI
-│   └── mcp-server/
-│       └── powerbi-modeling-mcp.exe  # Servidor MCP oficial (~38MB)
-└── templates/                        # (reservado para futuros templates)
-```
+## Regra nº 1 — Ambiente e Descoberta
 
-## Requisitos
+Antes de afirmar que o Power BI está fechado ou que falta dependência:
+1. Se você tiver acesso direto às ferramentas MCP (`connection_operations`), use `ListLocalInstances` → `Connect`.
+2. Se for rodar via terminal, **rode `doctor` primeiro**:
+   ```bash
+   python scripts/pbi_cli.py doctor
+   ```
+   > **Atenção (Sandbox Windows):** se o terminal rodar em sandbox isolada, `doctor`/`discover` pode não enxergar os processos do host (`msmdsrv.exe`). Nesse caso, execute fora da sandbox ou use a ferramenta MCP nativa do agente.
 
-- Windows 10/11
-- Python 3.11+ com pacote `mcp` instalado:
-  ```bash
-  pip install mcp
-  ```
-- Power BI Desktop (abrir o .pbix que deseja editar)
-- Node.js (opcional — apenas se quiser usar o método npx alternativo)
+## Comandos econômicos em tokens (`pbi_cli.py`)
 
-## Como usar
+Todos os comandos suprimem logs de inicialização do `.exe` e retornam saída compacta (use `--json` apenas se precisar do payload bruto). A porta é descoberta automaticamente na mesma sessão se `--port` for omitido.
 
-### 1. Conectar ao BI
-
-Descubra a porta XMLA do PBI Desktop:
-```bash
-python scripts/pbi_apply_exe.py "Teste" teste.dax validate <PORTA>
-```
-
-Se der erro de "porta não encontrada", descubra assim:
-```bash
-# Método 1: Task Manager
-# 1. Abrir PBI Desktop com o .pbix
-# 2. Task Manager → Detalhes → PID do msmdsrv.exe
-# 3. CMD: netstat -ano | find "<PID>"
-#    → ouve em 127.0.0.1:5xxxx
-
-# Método 2: via MCP
-python -c "
-import asyncio
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
-
-async def main():
-    p = StdioServerParameters(command='npx.cmd', args=['-y', '@microsoft/powerbi-modeling-mcp@latest', '--start'])
-    async with stdio_client(p) as (r, w):
-        async with ClientSession(r, w) as s:
-            await s.initialize()
-            res = await s.call_tool('connection_operations', {'request': {'operation': 'ListLocalInstances'}})
-            print(res.content[0].text)
-
-asyncio.run(main())
-"
-```
-
-### 2. Criar/atualizar medida HTML
-
-```bash
-# Validar (sem gravar no modelo)
-python scripts/pbi_apply_exe.py "<Nome Medida>" arquivo.dax validate <PORTA>
-
-# Gravar no modelo
-python scripts/pbi_apply_exe.py "<Nome Medida>" arquivo.dax update <PORTA>
-
-# Renderizar preview (salva preview.html)
-python scripts/pbi_apply_exe.py "<Nome Medida>" arquivo.dax render <PORTA>
-```
-
-### 3. Restaurar medida do modelo para arquivo .dax
-
-```bash
-python scripts/pbi_getmeasure.py <PORTA> "<Nome Medida>"
-```
-
-## Exemplo completo: criar dashboard
-
-```bash
-# 1. Criar arquivo medida_html.dax com HTML+DAX
-# 2. Validar
-python scripts/pbi_apply_exe.py "Dashboard" medida_html.dax validate 64857
-
-# 3. Gravar
-python scripts/pbi_apply_exe.py "Dashboard" medida_html.dax update 64857
-
-# 4. No PBI Desktop: inserir visual custom htmlContent → arrastar medida
-```
-
-## Regras DAX importantes
-
-### Colunas vs. Medidas
-| Colunas calculadas | Medidas |
-|---|---|
-| Não usam `CALCULATE` entre tabelas | Podem usar `CALCULATE` |
-| Não referenciam outras medidas | Referenciam outras medidas livremente |
-| Usam referência direta: `[Coluna]` | Usam `SELECTEDVALUE()`, `SUM()`, etc. |
-
-### SVGs e HTML
-- Sempre aspas simples nos SVGs (`'...'`)
-- Remover metadados (`xmlns`, `SVGRepo`, `Inkscape`)
-- Para SVGs pequenos, confirmar via DOM/console (não screenshot)
-
-### Nomes com acentos/espaços
-```dax
-'Tabela Nome'[Coluna com Espaço]
-```
-
-## Troubleshooting
-
-| Erro | Causa | Solução |
+| Comando | O que faz | Economia vs. MCP bruto |
 |---|---|---|
-| "server is not running" | PBI Desktop fechado | Abrir o .pbix no PBI Desktop |
-| "Table #Medidas not found" | Tabela não existe | Usar tabela existente ou criar manualmente |
-| "Cannot be made. Ensure that the server is running" | Porta errada | Descobrir porta via `netstat -ano \| find "<PID>"` |
-| "No connectionName provided" | Parâmetro faltando | Especificar porta no comando |
-| Medida retorna vazio | Coluna vs. medida | Converter coluna para medida (ou vice-versa) |
+| `doctor` | Verifica Python, `mcp`, Node/`npx`, `.exe`, instâncias PBI e skills globais | 1 chamada |
+| `discover` | Lista portas e janelas do Power BI aberto (`PORT \| TITLE \| PID`) | 1 linha/instância |
+| `inspect` | Resumo compacto: tabelas, contagem de colunas, relacionamentos e nomes de medidas | ~80–95% menos tokens |
+| `get "<Medida>"` | Imprime **apenas** a expressão DAX limpa (sem envelope JSON) | ~80% menos tokens |
+| `validate <arquivo_ou_dax>` | Valida sintaxe DAX via `EVALUATE ROW(...)` | `OK` ou erro curto |
+| `apply "<Medida>" <arquivo_ou_dax> [--table #Medidas]` | Valida + cria/atualiza medida (cria `#Medidas` se faltar) em **1 sessão** | 1 processo só |
+| `batch <manifest.json>` | Valida/aplica N medidas em **1 única sessão MCP** | ~85% mais rápido |
+| `bench <query_ou_dax> [--rows 5]` | Executa query DAX, mede latência (`ms`) e mostra amostra compacta | Ideal p/ otimização |
+| `render <arquivo_ou_dax> [--out preview.html]` | Gera HTML sem despejar o HTML inteiro no contexto da IA | Evita flood de tokens |
+| `delete "<Medida>" [--table #Medidas]` | Remove uma medida | 1 linha |
 
-## Alternativa: npx (sem .exe)
-
-Se o `.exe` não estiver disponível, use o `pbi_apply.py` (requer Node.js):
-
-```bash
-python scripts/pbi_apply.py "<Nome Medida>" arquivo.dax update <PORTA>
-```
-
-**Desvantagem**: trava às vezes em loop de falhas.
-
-## Como obter o .exe
-
-Se o `.exe` não está na pasta `mcp-server/`, obtenha assim:
-
-1. Instalar a extensão no VSCode:
-   - `https://aka.ms/powerbi-modeling-mcp-vscode`
-2. Copiar o executável:
-   ```
-   C:\Users\<user>\.vscode\extensions\analysis-services.powerbi-modeling-mcp-0.4.0-win32-x64\server\powerbi-modeling-mcp.exe
-   ```
-3. Colar em: `skill/scripts/mcp-server/powerbi-modeling-mcp.exe`
-
-## Perfis do Hermes Agent
-
-Se você usa o Hermes Agent, adicione o MCP ao perfil:
+## Exemplos rápidos
 
 ```bash
-hermes mcp add --command "<CAMINHO>/skill/scripts/mcp-server/powerbi-modeling-mcp.exe" --args "--start" --name powerbi-modeling
+# 1. Checar ambiente e descobrir porta
+python scripts/pbi_cli.py doctor
+
+# 2. Mapear modelo gastando poucos tokens
+python scripts/pbi_cli.py inspect
+
+# 3. Ler expressão DAX de uma medida
+python scripts/pbi_cli.py get "Total Vendas"
+
+# 4. Validar e aplicar medida (auto-cria tabela #Medidas se precisar)
+python scripts/pbi_cli.py apply "Minha Medida" medida.dax --table "#Medidas"
+
+# 5. Aplicar várias medidas em 1 sessão (manifest.json: [{"name":"M1","table":"#Medidas","file":"m1.dax"}])
+python scripts/pbi_cli.py batch manifest.json
+
+# 6. Benchmark de consulta DAX para otimização
+python scripts/pbi_cli.py bench "EVALUATE TOPN(10, 'Calendario')" --rows 5
 ```
 
-Ou use as ferramentas MCP diretamente via perfil `pbi`.
+## Dois Modos de Operação (`standard` vs `safe`)
 
-## Mais informações
+| Modo | O que permite | O que bloqueia | Quando usar |
+|---|---|---|---|
+| **`standard`** (padrão) | Tudo: `inspect`, `get`, `validate`, `apply`, `batch`, `bench`, `render` | Nada | Dados de desenvolvimento / sem restrição |
+| **`safe`** (Informação Segura / LGPD) | Apenas metadados e sintaxe: `doctor`, `inspect`, `get`, `validate`, `apply`, `batch`, `delete` | **`bench` e `render`** (bloqueados tecnicamente) | Empresas/modelos com dados sensíveis onde a IA **não pode ler valores reais** |
 
-- Repositório oficial: https://github.com/microsoft/powerbi-modeling-mcp
-- Documentação: https://learn.microsoft.com/en-us/power-bi/
+> **Regra obrigatória no modo `safe`:** se `doctor` mostrar `mode=safe`, **NUNCA** chame `dax_query_operations { operation: "Execute" }` no MCP nativo (use apenas `Validate`), e use `dashboard-prototype` (dados mocados) para prototipagem visual.
+
+Alternar modo via CLI:
+```bash
+python scripts/pbi_cli.py mode safe      # ativa Modo Informação Segura
+python scripts/pbi_cli.py mode standard  # volta ao modo completo
+```
+
+## Scripts legados
+
+`pbi_apply_exe.py`, `pbi_apply.py` e `pbi_getmeasure.py` foram mantidos apenas por compatibilidade; prefira sempre `pbi_cli.py`.

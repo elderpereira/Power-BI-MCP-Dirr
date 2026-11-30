@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Protótipo Dashboard — Storytelling & Spec</title>
+<style>
+  :root {
+    --brand: #0047AB;
+    --bg: #F3F5F8;
+    --card: #FFFFFF;
+    --text: #1F2937;
+    --muted: #6B7280;
+    --good: #107C10;
+    --bad: #D13438;
+    --border: #E5E7EB;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
+  body { background: #111827; color: var(--text); padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .toolbar { width: 1280px; max-width: 100%; display: flex; justify-content: space-between; align-items: center; color: #F9FAFB; font-size: 13px; }
+  .toolbar button { background: var(--brand); color: #fff; border: 0; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .canvas {
+    width: 1280px; max-width: 100%; min-height: 720px; background: var(--bg);
+    border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.35);
+  }
+  .header { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border); }
+  .header h1 { font-size: 18px; color: var(--text); }
+  .header .sub { font-size: 12px; color: var(--muted); }
+  .filters { display: flex; gap: 8px; align-items: center; }
+  .filters select { padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; background: #fff; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 26px; font-weight: 700; color: var(--brand); }
+  .kpi-delta { font-size: 12px; font-weight: 600; }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  .grid-2 { display: grid; grid-template-columns: 7fr 5fr; gap: 12px; flex: 1; }
+  .chart-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .chart-sub { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .bar-row { display: grid; grid-template-columns: 110px 1fr 56px; align-items: center; gap: 8px; font-size: 12px; margin: 5px 0; }
+  .bar-track { background: #E5E7EB; height: 14px; border-radius: 4px; overflow: hidden; }
+  .bar-fill { background: var(--brand); height: 100%; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; padding: 6px 8px; background: #F9FAFB; border-bottom: 1px solid var(--border); color: var(--muted); }
+  td { padding: 6px 8px; border-bottom: 1px solid #F3F4F6; }
+  .pill { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .pill-ok { background: #DCFCE7; color: var(--good); }
+  .pill-warn { background: #FEE2E2; color: var(--bad); }
+  .spec-panel { display: none; width: 1280px; max-width: 100%; background: #fff; border-radius: 8px; padding: 16px; border: 1px solid var(--border); }
+  .spec-panel.active { display: block; }
+  .spec-panel h2 { font-size: 15px; margin-bottom: 8px; color: var(--brand); }
+  .spec-panel pre { background: #F8FAFC; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span><strong>Protótipo PBI (16:9)</strong> — Dados mocados para validação de Storytelling & Layout</span>
+  <button onclick="document.getElementById('spec').classList.toggle('active')">Alternar Especificação (Spec)</button>
+</div>
+
+<div class="canvas">
+  <!-- CAMADA 1: CONTEXTO + FILTROS -->
+  <div class="header">
+    <div>
+      <h1>Painel Executivo de Performance</h1>
+      <div class="sub">Pergunta de negócio: Onde estamos perdendo eficiência frente à meta mensal? (Dados Mocados)</div>
+    </div>
+    <div class="filters">
+      <select id="fPeriodo" onchange="renderMock()">
+        <option value="ytd">Acumulado YTD</option>
+        <option value="mes">Mês Atual</option>
+      </select>
+      <select id="fRegiao" onchange="renderMock()">
+        <option value="todas">Todas Regiões</option>
+        <option value="sul">Regional Sul</option>
+        <option value="se">Regional Sudeste</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- CAMADA 1: BIG NUMBERS -->
+  <div class="kpis" id="kpiGrid"></div>
+
+  <!-- CAMADA 2 & 3: DIAGNÓSTICO + AÇÃO -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-title">Tendência Mensal vs. Meta (SVG)</div>
+      <div class="chart-sub">Linha azul = Realizado | Tracejado = Meta</div>
+      <svg id="trendSvg" viewBox="0 0 560 180" style="width:100%;height:180px;"></svg>
+      <div class="chart-title" style="margin-top:8px;">Ranking por Categoria</div>
+      <div id="barsBox"></div>
+    </div>
+    <div class="card">
+      <div class="chart-title">Detalhamento para Ação (Top Desvios)</div>
+      <div class="chart-sub">Itens ordenados por impacto negativo na meta</div>
+      <table>
+        <thead><tr><th>Unidade</th><th>Realizado</th><th>Desvio</th><th>Status</th></tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- PAINEL DE ESPECIFICAÇÃO PARA IMPLEMENTAÇÃO NO POWER BI -->
+<div class="spec-panel" id="spec">
+  <h2>Especificação Técnica para Power BI (Spec)</h2>
+  <pre>
+Página 1: Visão Executiva (1280x720)
+- Slicers: 'Calendario'[AnoMes], 'DimUnidade'[Regional]
+- Visuais:
+  1. 4x Cartão (ou HTML Content) para KPIs com comparativo YoY/Meta
+  2. Gráfico de Linhas nativo: Realizado vs Meta por Mês
+  3. Gráfico de Barras Horizontais: Ranking por Categoria
+  4. Tabela/Matriz com formatação condicional (Status Pill)
+- Medidas DAX (#Medidas):
+  - [Total Realizado] = SUM('Fato'[Valor])
+  - [Meta]            = SUM('Meta'[ValorMeta])
+  - [Desvio %]        = DIVIDE([Total Realizado] - [Meta], [Meta])
+  </pre>
+</div>
+
+<script>
+const MOCK = {
+  ytd: { kpis: ["R$ 4,82M", "+8,4% vs Meta", "94,2%", "12 alertas"], mult: 1 },
+  mes: { kpis: ["R$ 610K", "-2,1% vs Meta", "89,5%", "4 alertas"], mult: 0.14 }
+};
+const CATS = [
+  { name: "Operação A", pct: 92 },
+  { name: "Operação B", pct: 76 },
+  { name: "Operação C", pct: 61 },
+  { name: "Operação D", pct: 44 }
+];
+const ROWS = [
+  ["Unidade 01", "R$ 120K", "-14,2%", false],
+  ["Unidade 04", "R$ 98K", "-8,5%", false],
+  ["Unidade 02", "R$ 210K", "+6,1%", true],
+  ["Unidade 07", "R$ 182K", "+11,4%", true]
+];
+
+function renderMock() {
+  const p = document.getElementById("fPeriodo").value;
+  const d = MOCK[p];
+  const labels = ["Receita Realizada", "Atingimento Meta", "SLA no Prazo", "Pontos Críticos"];
+  const deltas = ["▲ +8,4% YoY", "▲ +1,8 pp", "▼ -0,9 pp", "▼ 3 críticos"];
+  document.getElementById("kpiGrid").innerHTML = d.kpis.map((v, i) => `
+    <div class="card">
+      <div class="kpi-label">${labels[i]}</div>
+      <div class="kpi-val">${v}</div>
+      <div class="kpi-delta ${i < 2 ? 'good' : 'bad'}">${deltas[i]}</div>
+    </div>`).join("");
+
+  document.getElementById("barsBox").innerHTML = CATS.map(c => `
+    <div class="bar-row">
+      <span>${c.name}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${c.pct}%"></div></div>
+      <strong>${c.pct}%</strong>
+    </div>`).join("");
+
+  document.getElementById("tblBody").innerHTML = ROWS.map(r => `
+    <tr>
+      <td>${r[0]}</td><td>${r[1]}</td>
+      <td class="${r[3] ? 'good' : 'bad'}">${r[2]}</td>
+      <td><span class="pill ${r[3] ? 'pill-ok' : 'pill-warn'}">${r[3] ? 'No Prazo' : 'Atenção'}</span></td>
+    </tr>`).join("");
+
+  document.getElementById("trendSvg").innerHTML = `
+    <line x1="20" y1="75" x2="540" y2="75" stroke="#9CA3AF" stroke-dasharray="4 4" stroke-width="2"/>
+    <polyline fill="none" stroke="#0047AB" stroke-width="3"
+      points="20,130 105,110 190,95 275,105 360,70 445,60 530,48"/>`;
+}
+renderMock();
+</script>
+</body>
+</html>

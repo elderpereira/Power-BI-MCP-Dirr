@@ -21,12 +21,11 @@ Detailed reference files (progressive disclosure — consult as directed by the 
 
 Trace capture and performance profiling:
 
-- **Local models (Power BI Desktop):** Use the Tabular Editor CLI `te query` (see the [`te-cli` skill](../../../tabular-editor/skills/te-cli/)) first; as an alternative, the [`connect-pbid` skill](../../../pbi-desktop/skills/connect-pbid/) covers FE/SE timing (`performance-profiling.md`) and intermediate result inspection (`evaluateandlog-debugging.md`).
-- **Remote models (Fabric Service / XMLA):** Run DAX with the Tabular Editor CLI `te query` (`-s <workspace> -d <model>`) against the workspace XMLA endpoint; see the [`te-cli` skill](../../../tabular-editor/skills/te-cli/) (tabular-editor plugin).
-- **Power BI Modeling MCP:** also available for trace and query if you prefer an MCP tool; reach for it after the options above.
+- **Local models (Power BI Desktop — rápido e econômico):** Use `python skills/pbi-mcp/scripts/pbi_cli.py bench` (ver [`pbi-mcp`](../pbi-mcp/SKILL.md)) para medir latência (`ms`) rapidamente, ou `te query` via [`te-cli`](../te-cli/SKILL.md). Para FE/SE timing detalhado e `EVALUATEANDLOG`, use [`connect-pbid`](../connect-pbid/SKILL.md).
+- **Power BI Modeling MCP direto:** `dax_query_operations` (`Validate` / `Execute`) e `trace_operations`.
 
 ## Related Skills
 
-- [`semantic-model`](../semantic-model/) — Model design, build, and auditing including DAX anti-patterns and best practices
-- [`connect-pbid` (pbi-desktop plugin)](../../../pbi-desktop/skills/connect-pbid/) — Trace capture, performance profiling, EVALUATEANDLOG debugging
-- [`lineage-analysis`](../lineage-analysis/) — Impact analysis before model changes
+- [`pbi-mcp`](../pbi-mcp/SKILL.md) — `bench`, `validate`, `get`, `apply` com economia de tokens
+- [`semantic-model`](../semantic-model/SKILL.md) — Model design, build, and auditing including DAX anti-patterns
+- [`connect-pbid`](../connect-pbid/SKILL.md) — Trace capture, performance profiling, EVALUATEANDLOG debugging

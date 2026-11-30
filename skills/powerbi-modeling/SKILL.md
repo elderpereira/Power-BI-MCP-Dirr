@@ -75,7 +75,10 @@ Based on analysis, guide improvements using references:
 
 | Area | Best Practice |
 |------|--------------|
-| Tables | Clear dimension vs fact classification |
+| **SQL First (Origem)** | Quando a fonte for SQL/DW, faça filtros, joins, limpeza e chaves **no SQL/View**, evitando etapas pesadas no Power Query (preserva refresh leve no ambiente online) |
+| **Star Schema** | Clear dimension (`1`) vs fact (`*`) classification; evitar tabelas gigantes desnormalizadas ou snowflake profundo |
+| **Relacionamentos (`1:*`)** | Preferir `1:*` com direção **única (`Single`)**. **Evitar `*:*` (muitos-para-muitos)** e bidirecional (`Both`), que pesam o modelo e oneram o ambiente online |
+| **Chaves sujas / órfãos** | Se houver risco de dado não casar ou duplicar na dimensão: corrigir no SQL ou normalizar via **coluna calculada / `LOOKUPVALUE`** na fato em vez de forçar `*:*` |
 | Naming | Human-readable: `Customer Name` not `CUST_NM` |
 | Descriptions | All tables, columns, measures documented |
 | Measures | Explicit DAX measures for business metrics |

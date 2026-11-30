@@ -1,0 +1,7 @@
+scenario_id,scenario_name,before_method,before_ms,before_chars,before_est_tokens,before_calls,after_method,after_ms,after_chars,after_est_tokens,after_calls,token_reduction_pct,speedup_x
+T0,Diagnostico de ambiente (doctor),,,,,0,pbi_cli.py doctor,2610,222,56,1,,
+T1,Descoberta + Schema do modelo,Raw MCP (6 calls),2676,14362,3590,6,pbi_cli.py inspect,3552,281,70,1,98.04,0.75
+T2,Leitura de expressao DAX de 1 medida,Raw MCP Measure.Get,20,842,210,1,pbi_cli.py get,3319,46,12,1,94.54,0.01
+T3,Validar e criar medida,Raw MCP Validate + Create,957,253,63,2,pbi_cli.py apply,3848,46,12,1,81.82,0.25
+T4,Validacao/aplicacao em lote (3 medidas),3x pbi_apply_exe.py (3 processos),14206,24272,6068,3,pbi_cli.py batch (1 sessao),3443,75,19,1,99.69,4.13
+T5,Benchmark de consulta DAX,Raw MCP DaxQuery.Execute,76,1160,290,1,pbi_cli.py bench (query=59ms),3238,650,162,1,43.97,0.02

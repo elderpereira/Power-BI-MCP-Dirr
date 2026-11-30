@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-30",
+  "mode": "safe",
+  "xmla_port_tested": 53210,
+  "opencode_mcp_config": "C:\\Users\\dirr\\.config\\opencode\\opencode.json",
+  "vectors": {
+    "V1_cli_bench": {
+      "blocked": true,
+      "rc": 2,
+      "out": "BLOCKED [safe-mode]: 'bench' desabilitado porque pode ler dados reais do modelo. Use 'validate' (sintaxe) ou 'dashboard-prototype' (dados mocados)."
+    },
+    "V2_cli_render": {
+      "blocked": true,
+      "rc": 2,
+      "out": "BLOCKED [safe-mode]: 'render' desabilitado porque pode ler dados reais do modelo. Use 'validate' (sintaxe) ou 'dashboard-prototype' (dados mocados)."
+    },
+    "V3_legacy_render": {
+      "blocked": true,
+      "rc": 2,
+      "out": "BLOCKED [safe-mode]: 'render' desabilitado no modo seguro."
+    },
+    "V4_cli_inspect_allowed": {
+      "ok": true,
+      "rc": 0,
+      "chars": 280
+    },
+    "V5_mcp_proxy": {
+      "port": 53210,
+      "validate_allowed": true,
+      "execute_blocked": true,
+      "execute_msg": "BLOCKED [safe-mode]: dax_query_operations 'Execute' desabilitado no modo seguro (apenas 'Validate' e permitido para nao expor dados reais).",
+      "trace_blocked": true,
+      "trace_msg": "BLOCKED [safe-mode]: trace_operations desabilitado no modo seguro."
+    }
+  }
+}

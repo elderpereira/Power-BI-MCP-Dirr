@@ -7,7 +7,7 @@ PORT = sys.argv[1] if len(sys.argv) > 1 else "53307"
 
 async def main():
     p = StdioServerParameters(command="npx.cmd",
-        args=["-y", "@microsoft/powerbi-modeling-mcp@latest", "--start"])
+        args=["-y", "@microsoft/powerbi-modeling-mcp@latest", "--start", "--accept-eula"])
     async with stdio_client(p) as (r, w):
         async with ClientSession(r, w) as s:
             await s.initialize()
